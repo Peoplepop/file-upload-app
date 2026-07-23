@@ -52,7 +52,9 @@ def index():
         files=get_file_list(),
         max_file_size_mb=MAX_FILE_SIZE // (1024 * 1024),
         max_files=MAX_FILES,
+        max_file_size_bytes=MAX_FILE_SIZE,
         allowed_extensions=", ".join(sorted(ALLOWED_EXTENSIONS)),
+        allowed_extensions_list=sorted(ALLOWED_EXTENSIONS),
     )
 
 

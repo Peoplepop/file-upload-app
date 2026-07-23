@@ -36,7 +36,9 @@
     {% endif %}
   {% endwith %}
 
-  <form class="upload-box" action="/upload" method="post" enctype="multipart/form-data">
+  <div id="client-error" class="flash" style="display:none; white-space: pre-line;"></div>
+
+  <form id="upload-form" class="upload-box" action="/upload" method="post" enctype="multipart/form-data">
     <input type="file" name="file" multiple required accept="{{ allowed_extensions }}"><br>
     <button type="submit">上傳檔案</button>
     <p class="hint">單檔上限 {{ max_file_size_mb }} MB，一次最多 {{ max_files }} 個檔案</p>
@@ -77,6 +79,38 @@
   {% endif %}
 
   <script>
+    const ALLOWED_EXTENSIONS = {{ allowed_extensions_list | tojson }};
+    const MAX_FILE_SIZE = {{ max_file_size_bytes }};
+    const MAX_FILES = {{ max_files }};
+
+    document.getElementById('upload-form').addEventListener('submit', function (e) {
+      const input = this.querySelector('input[type=file]');
+      const files = Array.from(input.files);
+      const errors = [];
+
+      if (files.length > MAX_FILES) {
+        errors.push(`一次最多只能上傳 ${MAX_FILES} 個檔案（你選了 ${files.length} 個）`);
+      }
+      files.forEach(f => {
+        const dot = f.name.lastIndexOf('.');
+        const ext = dot === -1 ? '' : f.name.slice(dot).toLowerCase();
+        if (!ALLOWED_EXTENSIONS.includes(ext)) {
+          errors.push(`「${f.name}」不支援的副檔名`);
+        } else if (f.size > MAX_FILE_SIZE) {
+          errors.push(`「${f.name}」超過單檔 ${Math.round(MAX_FILE_SIZE / 1024 / 1024)} MB 上限`);
+        }
+      });
+
+      const errorBox = document.getElementById('client-error');
+      if (errors.length) {
+        e.preventDefault();
+        errorBox.textContent = errors.join('\n');
+        errorBox.style.display = 'block';
+      } else {
+        errorBox.style.display = 'none';
+      }
+    });
+
     const selectAll = document.getElementById('select-all');
     const rowChecks = document.querySelectorAll('.row-check');
     const bulkBtn = document.getElementById('bulk-delete-btn');
