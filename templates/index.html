@@ -17,14 +17,25 @@
     button.delete { background: none; border: none; color: #dc2626; cursor: pointer; font-size: 14px; padding: 0; }
     button.delete:hover { text-decoration: underline; }
     .empty { color: #888; font-size: 14px; padding: 12px 0; }
+    .hint { color: #888; font-size: 13px; margin-top: 8px; }
+    .flash { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
   </style>
 </head>
 <body>
   <h1>📁 檔案上傳系統</h1>
 
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      {% for m in messages %}
+      <div class="flash">{{ m }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
   <form class="upload-box" action="/upload" method="post" enctype="multipart/form-data">
     <input type="file" name="file" multiple required><br>
     <button type="submit">上傳檔案</button>
+    <p class="hint">單檔上限 {{ max_file_size_mb }} MB，一次最多 {{ max_files }} 個檔案</p>
   </form>
 
   <h2>已上傳檔案</h2>

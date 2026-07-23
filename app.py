@@ -1,18 +1,28 @@
 import os
 from datetime import datetime
 
-from flask import Flask, render_template, request, redirect, url_for, send_from_directory
+from flask import Flask, render_template, request, redirect, url_for, send_from_directory, flash
 from werkzeug.utils import secure_filename
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
-MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50 MB
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 單檔上限 10 MB
+MAX_FILES = 5  # 一次最多上傳 5 個檔案
+MAX_CONTENT_LENGTH = MAX_FILE_SIZE * MAX_FILES
 
 app = Flask(__name__)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
+app.secret_key = os.environ.get("SECRET_KEY", "dev-only-secret-change-me")
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+
+def get_file_size(file_storage):
+    file_storage.stream.seek(0, os.SEEK_END)
+    size = file_storage.stream.tell()
+    file_storage.stream.seek(0)
+    return size
 
 
 def get_file_list():
@@ -32,17 +42,36 @@ def get_file_list():
 
 @app.route("/")
 def index():
-    return render_template("index.html", files=get_file_list())
+    return render_template(
+        "index.html",
+        files=get_file_list(),
+        max_file_size_mb=MAX_FILE_SIZE // (1024 * 1024),
+        max_files=MAX_FILES,
+    )
 
 
 @app.route("/upload", methods=["POST"])
 def upload():
-    uploaded_files = request.files.getlist("file")
+    uploaded_files = [f for f in request.files.getlist("file") if f and f.filename]
+
+    if len(uploaded_files) > MAX_FILES:
+        flash(f"一次最多只能上傳 {MAX_FILES} 個檔案（你選了 {len(uploaded_files)} 個）")
+        return redirect(url_for("index"))
+
     for f in uploaded_files:
-        if f and f.filename:
-            filename = secure_filename(f.filename)
-            if filename:
-                f.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+        if get_file_size(f) > MAX_FILE_SIZE:
+            flash(f"「{f.filename}」超過單檔 {MAX_FILE_SIZE // (1024 * 1024)} MB 上限，已略過")
+            continue
+        filename = secure_filename(f.filename)
+        if filename:
+            f.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+
+    return redirect(url_for("index"))
+
+
+@app.errorhandler(413)
+def too_large(e):
+    flash(f"上傳內容過大，總大小不能超過 {MAX_CONTENT_LENGTH // (1024 * 1024)} MB")
     return redirect(url_for("index"))
 
 
