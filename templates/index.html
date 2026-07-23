@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>檔案上傳系統</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft JhengHei", sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #222; }
+    h1 { font-size: 22px; }
+    .upload-box { border: 2px dashed #aaa; border-radius: 8px; padding: 24px; text-align: center; margin-bottom: 24px; }
+    input[type=file] { margin-bottom: 12px; }
+    button { background: #2563eb; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    button:hover { background: #1d4ed8; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; font-size: 14px; }
+    th { color: #666; font-weight: 600; }
+    a.download { color: #2563eb; text-decoration: none; margin-right: 12px; }
+    button.delete { background: none; border: none; color: #dc2626; cursor: pointer; font-size: 14px; padding: 0; }
+    button.delete:hover { text-decoration: underline; }
+    .empty { color: #888; font-size: 14px; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <h1>📁 檔案上傳系統</h1>
+
+  <form class="upload-box" action="/upload" method="post" enctype="multipart/form-data">
+    <input type="file" name="file" multiple required><br>
+    <button type="submit">上傳檔案</button>
+  </form>
+
+  <h2>已上傳檔案</h2>
+  {% if files %}
+  <table>
+    <thead>
+      <tr><th>檔名</th><th>大小</th><th>上傳時間</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for f in files %}
+      <tr>
+        <td>{{ f.name }}</td>
+        <td>{{ (f.size / 1024) | round(1) }} KB</td>
+        <td>{{ f.modified }}</td>
+        <td>
+          <a class="download" href="/uploads/{{ f.name }}">下載</a>
+          <form action="/delete/{{ f.name }}" method="post" style="display:inline"
+                onsubmit="return confirm('確定要刪除 {{ f.name }} 嗎？');">
+            <button type="submit" class="delete">刪除</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">目前尚無檔案</p>
+  {% endif %}
+</body>
+</html>
