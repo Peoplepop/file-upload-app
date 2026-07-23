@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}操作紀錄 - 檔案上傳系統{% endblock %}
+
+{% block content %}
+  <h2>操作紀錄</h2>
+  {% if log_entries %}
+  <table>
+    <thead>
+      <tr><th>時間</th><th>等級</th><th>內容</th></tr>
+    </thead>
+    <tbody>
+      {% for e in log_entries %}
+      <tr>
+        <td class="log-time">{{ e.time }}</td>
+        <td>
+          {% if e.level == 'WARNING' %}
+          <span class="badge badge-warning">{{ e.level }}</span>
+          {% else %}
+          <span class="badge badge-info">{{ e.level or 'INFO' }}</span>
+          {% endif %}
+        </td>
+        <td class="log-message">{{ e.message }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">顯示最近 {{ log_entries|length }} 筆紀錄（新到舊）</p>
+  {% else %}
+  <p class="empty">目前尚無紀錄</p>
+  {% endif %}
+{% endblock %}

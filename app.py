@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
 
@@ -30,6 +31,25 @@ logger.setLevel(logging.INFO)
 _handler = RotatingFileHandler(LOG_FILE, maxBytes=1 * 1024 * 1024, backupCount=3, encoding="utf-8")
 _handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
 logger.addHandler(_handler)
+
+LOG_LINE_RE = re.compile(r"^(?P<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3}) \[(?P<level>\w+)\] (?P<message>.*)$")
+MAX_LOG_ENTRIES = 300
+
+
+def read_log_entries(limit=MAX_LOG_ENTRIES):
+    if not os.path.isfile(LOG_FILE):
+        return []
+    with open(LOG_FILE, "r", encoding="utf-8") as fp:
+        lines = fp.readlines()[-limit:]
+    entries = []
+    for line in lines:
+        line = line.rstrip("\n")
+        if not line:
+            continue
+        m = LOG_LINE_RE.match(line)
+        entries.append(m.groupdict() if m else {"time": "", "level": "", "message": line})
+    entries.reverse()
+    return entries
 
 
 def get_file_size(file_storage):
@@ -64,7 +84,13 @@ def index():
         max_file_size_bytes=MAX_FILE_SIZE,
         allowed_extensions=", ".join(sorted(ALLOWED_EXTENSIONS)),
         allowed_extensions_list=sorted(ALLOWED_EXTENSIONS),
+        active_tab="files",
     )
+
+
+@app.route("/logs")
+def logs():
+    return render_template("logs.html", log_entries=read_log_entries(), active_tab="logs")
 
 
 @app.route("/upload", methods=["POST"])
@@ -104,6 +130,8 @@ def too_large(e):
 
 @app.route("/uploads/<path:filename>")
 def download(filename):
+    safe_name = os.path.basename(filename)
+    logger.info("DOWNLOAD file=%s from %s", safe_name, request.remote_addr)
     return send_from_directory(app.config["UPLOAD_FOLDER"], filename, as_attachment=True)
 
 
