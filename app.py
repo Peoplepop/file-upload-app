@@ -53,7 +53,7 @@ def download(filename):
 
 @app.route("/delete/<path:filename>", methods=["POST"])
 def delete(filename):
-    filename = secure_filename(filename)
+    filename = os.path.basename(filename)
     path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
     if os.path.isfile(path):
         os.remove(path)
