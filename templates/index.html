@@ -37,9 +37,10 @@
   {% endwith %}
 
   <form class="upload-box" action="/upload" method="post" enctype="multipart/form-data">
-    <input type="file" name="file" multiple required><br>
+    <input type="file" name="file" multiple required accept="{{ allowed_extensions }}"><br>
     <button type="submit">上傳檔案</button>
     <p class="hint">單檔上限 {{ max_file_size_mb }} MB，一次最多 {{ max_files }} 個檔案</p>
+    <p class="hint">允許的副檔名：{{ allowed_extensions }}</p>
   </form>
 
   <h2>已上傳檔案</h2>

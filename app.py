@@ -9,6 +9,11 @@ UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 單檔上限 10 MB
 MAX_FILES = 5  # 一次最多上傳 5 個檔案
 MAX_CONTENT_LENGTH = MAX_FILE_SIZE * MAX_FILES
+ALLOWED_EXTENSIONS = {
+    ".txt",
+    ".zip", ".rar", ".7z", ".tar", ".gz",
+    ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".pdf",
+}
 
 app = Flask(__name__)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
@@ -47,6 +52,7 @@ def index():
         files=get_file_list(),
         max_file_size_mb=MAX_FILE_SIZE // (1024 * 1024),
         max_files=MAX_FILES,
+        allowed_extensions=", ".join(sorted(ALLOWED_EXTENSIONS)),
     )
 
 
@@ -59,6 +65,10 @@ def upload():
         return redirect(url_for("index"))
 
     for f in uploaded_files:
+        ext = os.path.splitext(f.filename)[1].lower()
+        if ext not in ALLOWED_EXTENSIONS:
+            flash(f"「{f.filename}」不支援的副檔名，已略過")
+            continue
         if get_file_size(f) > MAX_FILE_SIZE:
             flash(f"「{f.filename}」超過單檔 {MAX_FILE_SIZE // (1024 * 1024)} MB 上限，已略過")
             continue
