@@ -89,5 +89,20 @@ def delete(filename):
     return redirect(url_for("index"))
 
 
+@app.route("/delete-bulk", methods=["POST"])
+def delete_bulk():
+    selected = request.form.getlist("selected")
+    deleted = 0
+    for filename in selected:
+        filename = os.path.basename(filename)
+        path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+        if os.path.isfile(path):
+            os.remove(path)
+            deleted += 1
+    if deleted:
+        flash(f"已刪除 {deleted} 個檔案")
+    return redirect(url_for("index"))
+
+
 if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=5000)

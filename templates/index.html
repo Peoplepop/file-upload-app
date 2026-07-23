@@ -19,6 +19,10 @@
     .empty { color: #888; font-size: 14px; padding: 12px 0; }
     .hint { color: #888; font-size: 13px; margin-top: 8px; }
     .flash { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
+    .bulk-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    button.bulk-delete { background: #dc2626; }
+    button.bulk-delete:hover { background: #b91c1c; }
+    button.bulk-delete:disabled { background: #d1d5db; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -40,29 +44,59 @@
 
   <h2>已上傳檔案</h2>
   {% if files %}
-  <table>
-    <thead>
-      <tr><th>檔名</th><th>大小</th><th>上傳時間</th><th></th></tr>
-    </thead>
-    <tbody>
-      {% for f in files %}
-      <tr>
-        <td>{{ f.name }}</td>
-        <td>{{ (f.size / 1024) | round(1) }} KB</td>
-        <td>{{ f.modified }}</td>
-        <td>
-          <a class="download" href="/uploads/{{ f.name }}">下載</a>
-          <form action="/delete/{{ f.name }}" method="post" style="display:inline"
-                onsubmit="return confirm('確定要刪除 {{ f.name }} 嗎？');">
-            <button type="submit" class="delete">刪除</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <form id="bulk-form" action="/delete-bulk" method="post"
+        onsubmit="return confirm('確定要刪除選取的 ' + document.querySelectorAll('.row-check:checked').length + ' 個檔案嗎？');">
+    <div class="bulk-bar">
+      <label><input type="checkbox" id="select-all"> 全選</label>
+      <button type="submit" id="bulk-delete-btn" class="bulk-delete" disabled>刪除已選取</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th></th><th>檔名</th><th>大小</th><th>上傳時間</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for f in files %}
+        <tr>
+          <td><input type="checkbox" class="row-check" name="selected" value="{{ f.name }}"></td>
+          <td>{{ f.name }}</td>
+          <td>{{ (f.size / 1024) | round(1) }} KB</td>
+          <td>{{ f.modified }}</td>
+          <td>
+            <a class="download" href="/uploads/{{ f.name }}">下載</a>
+            <button type="button" class="delete" onclick="deleteOne('{{ f.name }}')">刪除</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
+  <form id="single-delete-form" action="" method="post" style="display:none"></form>
   {% else %}
   <p class="empty">目前尚無檔案</p>
   {% endif %}
+
+  <script>
+    const selectAll = document.getElementById('select-all');
+    const rowChecks = document.querySelectorAll('.row-check');
+    const bulkBtn = document.getElementById('bulk-delete-btn');
+
+    function updateBulkBtn() {
+      bulkBtn.disabled = !Array.from(rowChecks).some(c => c.checked);
+    }
+    if (selectAll) {
+      selectAll.addEventListener('change', () => {
+        rowChecks.forEach(c => c.checked = selectAll.checked);
+        updateBulkBtn();
+      });
+      rowChecks.forEach(c => c.addEventListener('change', updateBulkBtn));
+    }
+
+    function deleteOne(filename) {
+      if (!confirm('確定要刪除 ' + filename + ' 嗎？')) return;
+      const form = document.getElementById('single-delete-form');
+      form.action = '/delete/' + encodeURIComponent(filename);
+      form.submit();
+    }
+  </script>
 </body>
 </html>
